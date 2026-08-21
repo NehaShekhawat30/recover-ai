@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recovery Agent Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin: 0;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn {
+            background-color: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .btn:hover {
+            background-color: var(--surface-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            border: none;
+            box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.39);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .metric-card {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, var(--accent), #818cf8);
+        }
+
+        .metric-card.danger::before { background: linear-gradient(to right, var(--danger), #f87171); }
+        .metric-card.success::before { background: linear-gradient(to right, var(--success), #34d399); }
+
+        .metric-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
+
+        .metric-value {
+            font-size: 3rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .panels { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+
+        .panel h2 {
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 1rem 0;
+            font-size: 0.875rem;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success { background-color: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .badge-warning { background-color: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .badge-danger { background-color: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .badge-info { background-color: rgba(56, 189, 248, 0.1); color: var(--accent); }
+
+        .log-reasoning {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .interactive-row {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .interactive-row:hover {
+            background-color: rgba(51, 65, 85, 0.5);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 600px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal h3 {
+            margin-top: 0;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        pre {
+            background: #0f172a;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            color: #a5b4fc;
+            font-size: 0.875rem;
+            border: 1px solid var(--border);
+        }
+
+        .close-btn {
+            float: right;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+        
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="main-content">
+        <div class="header">
+            <h1>Revenue Recovery Intelligence</h1>
+            <div class="controls">
+                <button class="btn" onclick="triggerAction('/api/trigger/generate/')">
+                    1. Generate Fresh Batch
+                </button>
+                <button class="btn btn-primary" onclick="triggerAction('/api/trigger/run/')">
+                    2. Run Recovery Agent
+                </button>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card danger">
+                <div class="metric-title">Total Revenue at Risk</div>
+                <div class="metric-value">₹{{ total_at_risk|floatformat:2 }}</div>
+            </div>
+            <div class="metric-card success">
+                <div class="metric-title">Actual Recovered (Simulated)</div>
+                <div class="metric-value">₹{{ total_recovered|floatformat:2 }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Recovery Rate</div>
+                <div class="metric-value">{{ recovery_rate|floatformat:1 }}%</div>
+            </div>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <h2>Active Cases</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Status</th>
+                            <th>Retries</th>
+                            <th>Recovered</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for case in recent_cases %}
+                        <tr class="interactive-row" onclick="viewAuditTrail('{{ case.customer_id }}')">
+                            <td style="font-family: monospace;">{{ case.customer_id }}</td>
+                            <td>
+                                <span class="badge 
+                                    {% if case.status == 'recovered' %}badge-success
+                                    {% elif case.status == 'open' %}badge-warning
+                                    {% else %}badge-danger{% endif %}">
+                                    {{ case.status }}
+                                </span>
+                            </td>
+                            <td>{{ case.retry_count }}</td>
+                            <td style="color: var(--success); font-weight: 500;">
+                                {% if case.total_amount_recovered > 0 %}₹{{ case.total_amount_recovered|floatformat:2 }}{% else %}-{% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No cases found. Run a batch to begin.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="panel">
+                <h2>Live Audit Log</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Phase</th>
+                            <th>Engine Decision & Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent_logs %}
+                        <tr>
+                            <td><span class="badge badge-info">{{ log.pipeline_step }}</span></td>
+                            <td>
+                                <strong style="color: var(--text-main);">{{ log.action_taken|default:"Detected" }}</strong>
+                                {% if log.outcome %}
+                                <span class="badge {% if log.outcome == 'success' %}badge-success{% elif log.outcome == 'stopped' %}badge-danger{% else %}badge-warning{% endif %}" style="margin-left: 0.5rem; font-size: 0.65rem;">
+                                    {{ log.outcome }}
+                                </span>
+                                {% endif %}
+                                <div class="log-reasoning">
+                                    {{ log.reasoning|truncatechars:80 }}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" style="text-align: center; color: var(--text-muted);">Awaiting execution...</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-top: 2rem; border-color: var(--accent);">
+            <h2 style="color: var(--accent);"><span style="margin-right: 8px;">🧪</span>Testing with Custom Data (For Judges)</h2>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">
+                You can ingest custom Webhook payloads or JSON data by sending a POST request to the API. 
+                After posting, click "2. Run Recovery Agent" above to process it through the engine!
+            </p>
+            <pre style="margin: 0; padding: 1.5rem;"><code>curl -X POST http://127.0.0.1:8000/api/v1/events/ \
+-H "Content-Type: application/json" \
+-d '{
+    "customer_id": "judge_test_01",
+    "bank_name": "HDFC",
+    "amount": "16000.00",
+    "decline_code": "BAD_REQUEST_ERROR_ACCOUNT_INSUFFICIENT_BALANCE",
+    "timestamp": "2026-10-21T10:00:00Z"
+}'</code></pre>
+        </div>
+    </div>
+
+    <!-- Modal for Audit Trail JSON -->
+    <div class="modal-overlay" id="auditModal" onclick="closeModal(event)">
+        <div class="modal">
+            <button class="close-btn" onclick="document.getElementById('auditModal').style.display='none'">&times;</button>
+            <h3>Immutable Audit Trail</h3>
+            <p style="font-size: 0.875rem; color: var(--text-muted); margin-top: -0.5rem;">Fetched via JSON API for <span id="modal-cust-id" style="color: white;"></span></p>
+            <pre id="audit-json-content">Loading...</pre>
+        </div>
+    </div>
+
+    <script>
+        async function triggerAction(url) {
+            const content = document.getElementById('main-content');
+            content.classList.add('loading');
+            
+            try {
+                const response = await fetch(url, { method: 'POST' });
+                const data = await response.json();
+                if (data.status === 'success') {
+                    // Reload to show fresh metrics
+                    window.location.reload();
+                } else {
+                    alert("Error: " + data.message);
+                    content.classList.remove('loading');
+                }
+            } catch (err) {
+                alert("Network error occurred.");
+                content.classList.remove('loading');
+            }
+        }
+
+        async function viewAuditTrail(customerId) {
+            const modal = document.getElementById('auditModal');
+            const content = document.getElementById('audit-json-content');
+            document.getElementById('modal-cust-id').innerText = customerId;
+            
+            modal.style.display = 'flex';
+            content.innerText = 'Fetching compliance logs from DRF API...';
+
+            try {
+                const response = await fetch(`/api/v1/cases/${customerId}/audit_trail/`);
+                const data = await response.json();
+                content.innerText = JSON.stringify(data, null, 2);
+            } catch (err) {
+                content.innerText = 'Failed to load audit trail.';
+            }
+        }
+
+        function closeModal(e) {
+            if (e.target.id === 'auditModal') {
+                e.target.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
