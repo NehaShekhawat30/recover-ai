@@ -5,6 +5,10 @@ from .rules import RulesEngine
 from .compliance import ComplianceEngine
 from .simulator import Simulator
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 class RecoveryPipeline:
     @staticmethod
     def process_event(event: FailedSubscriptionEvent, simulated_date=None):
@@ -14,6 +18,7 @@ class RecoveryPipeline:
             return None
 
         # 1. Detect / Find Case
+        logger.info(f"[Detect] Processing FailedSubscriptionEvent for {event.customer_id} | Amount: ₹{event.amount}")
         case, created = RecoveryCase.objects.get_or_create(
             customer_id=event.customer_id,
             defaults={'status': 'open'}
@@ -38,14 +43,22 @@ class RecoveryPipeline:
             diagnosed_category = "issuer_downtime"
         else:
             diagnosed_category = RulesEngine.diagnose_category(event)
+            
+        logger.info(f"[Diagnose] Classified failure as: {diagnosed_category}")
 
         # 3. Decide (Base Policy)
         base_action = RulesEngine.get_base_action(diagnosed_category, case)
+        logger.debug(f"[Decide] Base policy recommendation: {base_action}")
 
         # 4. Decide (Compliance Check)
         final_action, compliance_reasoning = ComplianceEngine.evaluate(
             base_action, event, case, simulated_date
         )
+        
+        if final_action != base_action:
+            logger.warning(f"[Compliance] Blocked/Modified! Reason: {compliance_reasoning} -> New Action: {final_action}")
+        else:
+            logger.debug(f"[Compliance] Action passed compliance checks.")
 
         # Update case counters based on the action taken
         if final_action in ["schedule_nach_retry", "retry_now", "delay_nach_presentation", "retry_later"]:
@@ -55,6 +68,7 @@ class RecoveryPipeline:
 
         # 5. Act (Simulator)
         outcome = Simulator.simulate_action_outcome(final_action, diagnosed_category)
+        logger.info(f"[Act] Executed '{final_action}'. Outcome: {outcome}")
         
         amount_recovered = None
         if outcome == 'success':
@@ -102,6 +116,7 @@ class RecoveryPipeline:
         # 1. Detect / Find Case
         # For checkout, if anonymous, use session_id
         case_customer_id = event.customer_id if event.customer_id else f"anon_{event.session_id}"
+        logger.info(f"[Detect] Processing CheckoutAbandonment for {case_customer_id} | Amount: ₹{event.cart_amount}")
         
         case, created = RecoveryCase.objects.get_or_create(
             customer_id=case_customer_id,
@@ -115,14 +130,21 @@ class RecoveryPipeline:
 
         # 2. Diagnose
         diagnosed_category = RulesEngine.diagnose_checkout(event)
+        logger.info(f"[Diagnose] Classified checkout drop as: {diagnosed_category}")
 
         # 3. Decide (Base Policy)
         base_action = RulesEngine.get_checkout_action(diagnosed_category, case)
+        logger.debug(f"[Decide] Base policy recommendation: {base_action}")
 
         # 4. Decide (Compliance Check)
         final_action, compliance_reasoning = ComplianceEngine.evaluate(
             base_action, event, case, simulated_date
         )
+        
+        if final_action != base_action:
+            logger.warning(f"[Compliance] Blocked/Modified! Reason: {compliance_reasoning} -> New Action: {final_action}")
+        else:
+            logger.debug(f"[Compliance] Action passed compliance checks.")
 
         # Update case counters based on the action taken
         if final_action in ["send_discount_nudge", "send_cart_recovery_link", "send_reminder_email"]:
@@ -130,6 +152,7 @@ class RecoveryPipeline:
 
         # 5. Act (Simulator)
         outcome = Simulator.simulate_action_outcome(final_action, diagnosed_category)
+        logger.info(f"[Act] Executed '{final_action}'. Outcome: {outcome}")
         
         amount_recovered = None
         if outcome == 'success':
@@ -164,6 +187,7 @@ class RecoveryPipeline:
             return None
 
         # 1. Detect / Find Case
+        logger.info(f"[Detect] Processing B2B Invoice for {invoice.business_id} | Amount: ₹{invoice.amount}")
         case, created = RecoveryCase.objects.get_or_create(
             customer_id=invoice.business_id,
             defaults={'status': 'open'}
@@ -176,14 +200,21 @@ class RecoveryPipeline:
 
         # 2. Diagnose
         diagnosed_category = RulesEngine.diagnose_b2b(invoice, simulated_date)
+        logger.info(f"[Diagnose] Classified B2B risk as: {diagnosed_category}")
 
         # 3. Decide (Base Policy)
         base_action = RulesEngine.get_b2b_action(diagnosed_category, case)
+        logger.debug(f"[Decide] Base policy recommendation: {base_action}")
 
         # 4. Decide (Compliance Check)
         final_action, compliance_reasoning = ComplianceEngine.evaluate_b2b(
             base_action, invoice, case, simulated_date
         )
+        
+        if final_action != base_action:
+            logger.warning(f"[Compliance] Blocked/Modified! Reason: {compliance_reasoning} -> New Action: {final_action}")
+        else:
+            logger.debug(f"[Compliance] Action passed compliance checks.")
 
         # Update case counters based on the action taken
         if final_action in ["send_dunning_email", "schedule_executive_call", "send_legal_notice"]:
@@ -193,6 +224,7 @@ class RecoveryPipeline:
 
         # 5. Act (Simulator)
         outcome = Simulator.simulate_action_outcome(final_action, diagnosed_category)
+        logger.info(f"[Act] Executed '{final_action}'. Outcome: {outcome}")
         
         amount_recovered = None
         if outcome == 'success':

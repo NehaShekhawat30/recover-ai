@@ -371,16 +371,37 @@
                     <tbody>
                         {% for log in recent_logs %}
                         <tr>
-                            <td><span class="badge badge-info">{{ log.pipeline_step }}</span></td>
-                            <td>
-                                <strong style="color: var(--text-main);">{{ log.action_taken|default:"Detected" }}</strong>
-                                {% if log.outcome %}
-                                <span class="badge {% if log.outcome == 'success' %}badge-success{% elif log.outcome == 'stopped' %}badge-danger{% else %}badge-warning{% endif %}" style="margin-left: 0.5rem; font-size: 0.65rem;">
-                                    {{ log.outcome }}
-                                </span>
-                                {% endif %}
-                                <div class="log-reasoning">
-                                    {{ log.reasoning|truncatechars:80 }}
+                            <td colspan="2" style="padding-bottom: 1.5rem; padding-top: 1rem;">
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem; background: rgba(30, 41, 59, 0.3); padding: 1rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
+                                        <span class="badge badge-info" style="font-size: 0.65rem;">{{ log.pipeline_step|upper }}</span>
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">{{ log.timestamp|date:"M d, H:i:s" }}</span>
+                                    </div>
+                                    
+                                    <div style="display: grid; grid-template-columns: 100px 1fr; gap: 0.75rem; font-size: 0.875rem;">
+                                        <div style="color: var(--text-muted); font-weight: 600;">Diagnose:</div>
+                                        <div style="color: var(--accent); font-weight: 500;">{{ log.diagnosed_category }}</div>
+                                        
+                                        <div style="color: var(--text-muted); font-weight: 600;">Base Engine:</div>
+                                        <div style="color: var(--text-main);">{{ log.reasoning.base_action }}</div>
+                                        
+                                        <div style="color: var(--text-muted); font-weight: 600;">Compliance:</div>
+                                        <div>
+                                            {% if not log.reasoning.compliance_note or log.reasoning.compliance_note == "None" %}
+                                                <span class="badge badge-success">Passed Checks</span>
+                                            {% else %}
+                                                <span class="badge badge-warning">{{ log.reasoning.compliance_note }}</span>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div style="color: var(--text-muted); font-weight: 600; padding-top: 0.5rem; border-top: 1px solid rgba(51, 65, 85, 0.5);">Final Action:</div>
+                                        <div style="display: flex; align-items: center; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(51, 65, 85, 0.5);">
+                                            <strong style="color: var(--text-main);">{{ log.action_taken }}</strong>
+                                            <span class="badge {% if log.outcome == 'success' %}badge-success{% elif log.outcome == 'stopped' or log.outcome == 'failed' %}badge-danger{% else %}badge-warning{% endif %}">
+                                                {{ log.outcome|upper }}
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
