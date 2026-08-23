@@ -17,7 +17,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from recovery_agent.views import dashboard, trigger_generate_data, trigger_run_batch
+from recovery_agent.views import dashboard, trigger_generate_data, trigger_run_batch, trigger_evaluate_promises
 from recovery_agent.api_views import RecoveryCaseViewSet, FailedSubscriptionEventViewSet
 
 router = DefaultRouter()
@@ -29,5 +29,6 @@ urlpatterns = [
     path('', dashboard, name='dashboard'),
     path('api/trigger/generate/', trigger_generate_data, name='trigger_generate'),
     path('api/trigger/run/', trigger_run_batch, name='trigger_run'),
+    path('api/trigger/evaluate_promises/', trigger_evaluate_promises, name='trigger_evaluate_promises'),
     path('api/v1/', include(router.urls)),
 ]

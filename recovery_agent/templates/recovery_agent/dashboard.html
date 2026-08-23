@@ -276,6 +276,9 @@
                 <button class="btn btn-primary" onclick="triggerAction('/api/trigger/run/')">
                     2. Run Recovery Agent
                 </button>
+                <button class="btn" style="border-color: var(--warning); color: var(--warning);" onclick="triggerAction('/api/trigger/evaluate_promises/')">
+                    3. Evaluate Promises
+                </button>
             </div>
         </div>
 
@@ -284,13 +287,36 @@
                 <div class="metric-title">Total Revenue at Risk</div>
                 <div class="metric-value">₹{{ total_at_risk|floatformat:2 }}</div>
             </div>
-            <div class="metric-card success">
-                <div class="metric-title">Actual Recovered (Simulated)</div>
+            <div class="metric-card success" style="padding-bottom: 1rem;">
+                <div class="metric-title">Total Recovered</div>
                 <div class="metric-value">₹{{ total_recovered|floatformat:2 }}</div>
+                <div style="margin-top: 1rem; font-size: 0.75rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+                    <span>Subs: <strong style="color: var(--success);">₹{{ sub_recovered|floatformat:2 }}</strong></span>
+                    <span>Checkouts: <strong style="color: var(--success);">₹{{ co_recovered|floatformat:2 }}</strong></span>
+                    <span>B2B: <strong style="color: var(--success);">₹{{ b2b_recovered|floatformat:2 }}</strong></span>
+                </div>
             </div>
             <div class="metric-card">
-                <div class="metric-title">Recovery Rate</div>
+                <div class="metric-title">Overall Recovery Rate</div>
                 <div class="metric-value">{{ recovery_rate|floatformat:1 }}%</div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-bottom: 3rem; background-color: rgba(30, 41, 59, 0.5);">
+            <h2 style="font-size: 1rem; color: var(--warning); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em;">Promises to Pay Tracker</h2>
+            <div class="metrics-grid" style="margin-bottom: 0;">
+                <div class="metric-card" style="border-color: var(--warning); padding: 1.5rem;">
+                    <div class="metric-title" style="color: var(--warning);">Pending</div>
+                    <div class="metric-value" style="font-size: 2rem;">{{ promises_pending }}</div>
+                </div>
+                <div class="metric-card success" style="padding: 1.5rem;">
+                    <div class="metric-title">Kept</div>
+                    <div class="metric-value" style="font-size: 2rem;">{{ promises_kept }}</div>
+                </div>
+                <div class="metric-card danger" style="padding: 1.5rem;">
+                    <div class="metric-title">Broken</div>
+                    <div class="metric-value" style="font-size: 2rem;">{{ promises_broken }}</div>
+                </div>
             </div>
         </div>
 
@@ -317,6 +343,9 @@
                                     {% else %}badge-danger{% endif %}">
                                     {{ case.status }}
                                 </span>
+                                {% if case.has_broken_promise %}
+                                <span class="badge badge-danger" style="margin-left: 0.5rem;">Broken Promise</span>
+                                {% endif %}
                             </td>
                             <td>{{ case.retry_count }}</td>
                             <td style="color: var(--success); font-weight: 500;">

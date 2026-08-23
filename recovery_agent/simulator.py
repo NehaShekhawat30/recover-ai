@@ -18,6 +18,10 @@ class Simulator:
         if action == "retry_later":
             # Waiting for issuer downtime to resolve
             return "pending"
+            
+        if action == "request_promise_to_pay":
+            # Requesting a promise puts the action in a pending state
+            return "pending"
 
         # Probabilistic outcomes based on action and category
         if action == "schedule_nach_retry":
@@ -41,5 +45,26 @@ class Simulator:
             elif category == "insufficient_funds":
                 # Instant retry on IF almost always fails
                 return "failure"
+                
+        if action == "send_discount_nudge":
+            return "success" if random.random() < 0.15 else "failure"
+            
+        if action == "send_cart_recovery_link":
+            return "success" if random.random() < 0.10 else "failure"
+            
+        if action == "send_reminder_email":
+            return "success" if random.random() < 0.05 else "failure"
+            
+        if action == "delay_legal_notice":
+            return "pending"
+            
+        if action == "send_dunning_email":
+            return "success" if random.random() < 0.20 else "failure"
+            
+        if action == "schedule_executive_call":
+            return "success" if random.random() < 0.40 else "failure"
+            
+        if action == "send_legal_notice":
+            return "success" if random.random() < 0.60 else "failure"
 
         return "failure"
