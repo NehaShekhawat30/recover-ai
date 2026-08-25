@@ -1,100 +1,50 @@
-# Failed-Subscription Recovery Agent (Multi-Domain)
+# RecoverAI: Autonomous Revenue Recovery Agent
 
-A production-grade backend system built for the Razorpay Hackathon that intelligently and compliantly recovers revenue across three distinct domains: **Failed Subscriptions**, **Checkout Abandonment**, and **B2B Receivables**.
+A production-grade, AI-powered system built for the Razorpay Hackathon that intelligently and compliantly recovers revenue across **Failed Subscriptions**, **Checkout Abandonment**, and **B2B Receivables**.
 
-Unlike generic retry engines, this system parses India-rails specific signals and domain-specific heuristics to diagnose the true reason for a failed payment. It then applies a rules-based policy overlaid with strict compliance constraints (like RBI e-Mandate limits, NACH timing, and Spam prevention) to pick an actionable recovery step—routing all outcomes to a unified immutable ledger.
+Unlike generic retry engines, RecoverAI uses a powerful LLM to **diagnose** the root cause of a failure and **decide** on the perfect recovery action based on customer history, MRR, and B2B/B2C context, all while enforcing strict compliance guardrails.
 
-## Multi-Domain Capabilities
-1. **Domain 1: Subscription Failures**
-   - Diagnoses bank decline codes (e.g. issuer downtime vs insufficient funds).
-   - Enforces RBI ₹15,000 AFA requirements and NACH weekend bans.
-   - Includes a **Promise-to-Pay Tracker** that evaluates manual pledges.
-2. **Domain 2: Checkout Abandonment**
-   - Recycles the core pipeline to support anonymous session tracking.
-   - Diagnoses price hesitation vs standard distraction based on cart value.
-   - Enforces strict contact fatigue limits to prevent spamming users.
-3. **Domain 3: B2B Receivables Chaser**
-   - Targets high-value overdue invoices natively.
-   - Namespaces compliance so aggressive B2B actions (legal notices, executive calls) bypass strict consumer limits, while still respecting business hours/weekends.
+## 🚀 Key Features
 
-## Core Architecture
-- **Detect & Diagnose**: Understands *why* the drop occurred using context-aware heuristics.
-- **Compliance Engine**: Intercepts policy decisions to enforce legal, spam, and timing rules before any action is executed.
-- **Probabilistic Simulator**: Proves the value of the engine by mocking realistic success/failure rates based on the chosen recovery action.
-- **Audit Trail API**: Exposes an immutable ledger of every decision, its reasoning (including compliance overrides), and the financial outcome.
+1. **Two-Step Autonomous Reasoning Pipeline**: The AI doesn't just guess. It first *Diagnoses* the failure (e.g. `insufficient_funds`) and then *Decides* the cheapest effective intervention.
+2. **Probability of Recovery (PoR) Scoring**: Real-time PoR assignment (0-100%) so you instantly know which revenue is salvageable.
+3. **Omnichannel Waterfall Routing**: Intelligently cascades through `Smart Retry` → `WhatsApp` → `SMS` → `Email` → `Hinglish Voice Call` based on customer history.
+4. **B2B Receivables Chaser**: Detects Enterprise clients and automatically routes them to professional `Draft Finance Email` or `Escalate to Account Manager` actions—never aggressive consumer SMS.
+5. **Auto-Generated e-Mandates**: For expired or blocked cards, the agent generates Razorpay e-Mandate update links (e.g., `https://rzp.io/mandate/xxx`) instead of one-time payment links to fix the recurring issue.
+6. **Promise-to-Pay (P2P) Engine**: Natural Language Sentiment Analysis intercepts replies like *"I'll pay on Friday"*, extracts the exact date, and pauses collections automatically.
+7. **Hardship Detection (Stopping Rules)**: Instantly halts collections and cancels subscriptions if a user mentions losing their job or extreme frustration.
+8. **Dynamic Discounting**: Auto-injects 15% win-back discounts into the message copy for high-value churn risks.
+9. **Multi-Layer Compliance Guardrails**: A deterministic layer intercepts the AI to enforce 9 AM - 9 PM contact hours and max touchpoint limits.
+10. **Rule-Based Fallback**: Seamlessly falls back to a heuristic engine if the LLM provider goes down, ensuring recovery never stops.
 
-## Getting Started
+## 🛠️ Tech Stack
+- **Backend**: FastAPI (Python), SQLite/SQLAlchemy, Asyncio Semaphore for batching.
+- **Frontend**: Next.js (React), TailwindCSS, Framer Motion, Lucide Icons.
+- **AI**: Anthropic Claude & Google Gemini (Fallback Supported).
 
-### Prerequisites
-- Python 3.10+
-- (Optional) PostgreSQL - The project is configured to use SQLite out-of-the-box for easy demoing. To switch to Postgres, update the `DATABASES` setting in `recovery_project/settings.py`.
+## 🚀 Getting Started
 
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone <your-repo-url>
-   cd <your-repo-name>
-   ```
-
-2. Create a virtual environment and activate it:
-   ```bash
-   python -m venv .venv
-   # Windows:
-   .\.venv\Scripts\Activate.ps1
-   # macOS/Linux:
-   source .venv/bin/activate
-   ```
-
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Run migrations to setup the database:
-   ```bash
-   python manage.py migrate
-   ```
-
-### Running the Demo
-
-1. **Generate Synthetic Data**:
-   This command creates a realistic batch of multi-domain events (subscriptions, checkouts, B2B invoices).
-   ```bash
-   python manage.py generate_synthetic_data
-   ```
-
-2. **Run the Recovery Pipeline**:
-   This processes the pending events through the detect -> diagnose -> decide -> act pipeline.
-   ```bash
-   python manage.py run_batch_recovery
-   ```
-   
-3. **Evaluate Promises**:
-   Run the side-tracker that audits manual pledges:
-   ```bash
-   python manage.py evaluate_promises
-   ```
-
-4. **View the Dashboard & API**:
-   Start the local development server:
-   ```bash
-   python manage.py runserver
-   ```
-   - Open your browser to `http://127.0.0.1:8000/` to see the **Metrics Dashboard** displaying separated revenue streams and the live audit log.
-
-### Testing with Custom Data (For Judges)
-You can ingest your own Webhook payloads or JSON data by sending a `POST` request to the Events API endpoint.
-
-```powershell
-# PowerShell Example:
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/events/" -Method POST -Headers @{"Content-Type"="application/json"} -Body '{"customer_id": "test_user_007", "bank_name": "HDFC", "amount": "16000.00", "decline_code": "BAD_REQUEST_ERROR_ACCOUNT_INSUFFICIENT_BALANCE", "timestamp": "2026-08-20T10:00:00Z"}'
+### 1. Start the Backend (FastAPI)
+```bash
+cd backend
+python -m venv .venv
+# Activate venv: .\.venv\Scripts\Activate.ps1 OR source .venv/bin/activate
+pip install -r requirements.txt
+python seed.py  # Generates 100+ realistic synthetic B2B/B2C users
+uvicorn api:app --reload
 ```
-After posting your events, click the "2. Run Recovery Agent" button on the dashboard to process them through the compliance engine!
 
-## Project Structure
-- `recovery_agent/models.py`: Database schema (Events, Checkouts, Invoices, Cases, AuditLogs).
-- `recovery_agent/services.py`: The core orchestrator pipeline.
-- `recovery_agent/rules.py`: The base decision engine mapping categories to actions.
-- `recovery_agent/compliance.py`: The compliance engine that overrides base policies based on RBI/NACH/Spam rules.
-- `recovery_agent/simulator.py`: Probabilistic engine mocking real-world recovery outcomes.
+### 2. Start the Frontend (Next.js)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open your browser to `http://localhost:3000` to access the RecoverAI Dashboard!
+
+## 🧪 Testing the Agent
+1. Click **"Run Batch Recovery"** to watch the AI orchestrate recovery across 100+ failed subscriptions simultaneously.
+2. Hover over any live feed item and click **"Simulate Reply"**.
+3. Type *"I'll pay next Friday"* to trigger the **Promise to Pay** tracker.
+4. Type *"I lost my job, cancel this"* to trigger the **Hardship Stopping Rule**.
