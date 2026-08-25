@@ -72,7 +72,7 @@ def seed_data():
                 customer_id=customer.id,
                 mrr_value=mrr,
                 status="past_due",
-                next_billing_date=datetime.utcnow() - timedelta(days=random.randint(1, 5))
+                next_billing_date=datetime.utcnow() - timedelta(days=random.randint(1, 180))
             )
             session.add(subscription)
             session.flush() # get subscription.id
@@ -99,6 +99,24 @@ def seed_data():
                     result="failed",
                     decline_code=code,
                     gateway_reason=reason
+                ))
+                
+            # Randomly simulate that some of these past failures were already "recovered" historically
+            # so that we have historical data for the trend graph.
+            if random.random() > 0.6: # 40% are already recovered
+                subscription.status = "active"
+                from models import RecoveryAction
+                # Create a fake recovery action 1 day after the failure
+                recovery_date = fail_date + timedelta(days=1)
+                if recovery_date > datetime.utcnow():
+                    recovery_date = datetime.utcnow()
+                session.add(RecoveryAction(
+                    subscription_id=subscription.id,
+                    action_type=random.choice(["smart_retry", "whatsapp_nudge", "email_nudge"]),
+                    reasoning="Simulated historical recovery.",
+                    outcome="recovered",
+                    cost_estimate=0.15,
+                    timestamp=recovery_date
                 ))
                 
         session.commit()

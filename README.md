@@ -1,21 +1,42 @@
-# RecoverAI: Autonomous Revenue Recovery Agent
+# RecoverAI: Autonomous Accounts Receivable for SaaS
 
-A production-grade, AI-powered system built for the Razorpay Hackathon that intelligently and compliantly recovers revenue across **Failed Subscriptions**, **Checkout Abandonment**, and **B2B Receivables**.
+Our project, RecoverAI, is an Autonomous, Agentic Accounts Receivable Engine specifically designed for SaaS and Subscription businesses.
 
-Unlike generic retry engines, RecoverAI uses a powerful LLM to **diagnose** the root cause of a failure and **decide** on the perfect recovery action based on customer history, MRR, and B2B/B2C context, all while enforcing strict compliance guardrails.
+## Strategic Differentiation: Subscriptions vs. E-Commerce Carts
+Traditional recovery systems focus heavily on **E-Commerce Carts**, handling one-off, B2C transactions (e.g., a customer abandoning a ₹10,000 laptop checkout). RecoverAI shifts the focus entirely to **SaaS and Subscription Lifecycles**.
 
-## 🚀 Key Features
+*   **The Core Metric:** E-commerce recovery saves a single transaction; RecoverAI protects **Customer Lifetime Value (LTV)** and stops **Monthly Recurring Revenue (MRR)** churn.
+*   **The Complexity:** Cart abandonment requires simple discount reminders; failed subscription recovery requires complex backend API synchronization, payment gateway failure diagnosis, and professional B2B/B2C contextual handling.
 
-1. **Two-Step Autonomous Reasoning Pipeline**: The AI doesn't just guess. It first *Diagnoses* the failure (e.g. `insufficient_funds`) and then *Decides* the cheapest effective intervention.
-2. **Probability of Recovery (PoR) Scoring**: Real-time PoR assignment (0-100%) so you instantly know which revenue is salvageable.
-3. **Omnichannel Waterfall Routing**: Intelligently cascades through `Smart Retry` → `WhatsApp` → `SMS` → `Email` → `Hinglish Voice Call` based on customer history.
-4. **B2B Receivables Chaser**: Detects Enterprise clients and automatically routes them to professional `Draft Finance Email` or `Escalate to Account Manager` actions—never aggressive consumer SMS.
-5. **Auto-Generated e-Mandates**: For expired or blocked cards, the agent generates Razorpay e-Mandate update links (e.g., `https://rzp.io/mandate/xxx`) instead of one-time payment links to fix the recurring issue.
-6. **Promise-to-Pay (P2P) Engine**: Natural Language Sentiment Analysis intercepts replies like *"I'll pay on Friday"*, extracts the exact date, and pauses collections automatically.
-7. **Hardship Detection (Stopping Rules)**: Instantly halts collections and cancels subscriptions if a user mentions losing their job or extreme frustration.
-8. **Dynamic Discounting**: Auto-injects 15% win-back discounts into the message copy for high-value churn risks.
-9. **Multi-Layer Compliance Guardrails**: A deterministic layer intercepts the AI to enforce 9 AM - 9 PM contact hours and max touchpoint limits.
-10. **Rule-Based Fallback**: Seamlessly falls back to a heuristic engine if the LLM provider goes down, ensuring recovery never stops.
+## Core Architecture Breakdown
+Here is the technical architecture that makes RecoverAI tick, broken down into five core layers:
+
+### 1. The Trigger Layer (Ingestion)
+Instead of waiting for a manual report, the system is designed to react instantly.
+*   **Razorpay Webhooks (`api.py`):** The FastAPI backend listens for real-time events like `subscription.charged.failed`. As soon as a payment drops, the webhook catches it and immediately wakes up the AI Agent in the background.
+
+### 2. The AI Engine (`agent.py` - The 'Brain')
+When a failed subscription is handed to the AI, it runs a 3-step cognitive loop:
+*   **Phase A: Diagnosis:** It uses an LLM (Claude/Gemini) to parse the raw, messy banking error codes (e.g., `insufficient_funds`, `risk_flag`) and assigns a confidence score.
+*   **Phase B: Omnichannel Decision:** The AI looks at the customer's context (B2B vs B2C, Pro plan tier, total MRR, and failure history) to calculate the cheapest, most effective recovery action.
+    *   *B2C Example:* Send a polite WhatsApp nudge.
+    *   *B2B Example:* Draft a professional email to their Accounts Payable department.
+*   **Phase C: Content Generation:** The AI dynamically generates the exact message copy tailored to that specific user (even offering a discount if they have high lifetime value).
+
+### 3. The Deterministic Guardrails (`guardrails.py` - The 'Safety Net')
+You can never trust an LLM 100% with financial operations. Before taking action, decisions pass through a deterministic guardrail layer.
+*   **Format Enforcement:** If the AI hallucinates and tries to send a WhatsApp message to a B2B Enterprise client, the Guardrail blocks it and overrides the action to an Email.
+*   **Financial Controls:** If the AI tries to offer an extreme 90% discount, the Guardrail caps it to protect margins.
+
+### 4. The Action & Dispatch Layer
+Once the decision is validated, the system interacts with the real world:
+*   **Razorpay API:** It generates a real, live Razorpay Payment Link for the exact MRR owed.
+*   **Twilio API:** It physically dispatches the AI-generated message (with the live payment link) to the customer via SMS or WhatsApp.
+
+### 5. The Two-Way Sentiment Analyzer (Negotiation)
+Unlike simple reminder systems, our AI reads replies and handles human interaction natively:
+*   **Promise to Pay:** If a customer replies stating, *"I get paid on Friday"*, the AI extracts the date, logs a "Promise to Pay", and pauses all nudges until Friday.
+*   **Plan Downgrade Options:** If they reply, *"It's too expensive"*, the AI detects financial hardship and automatically replies with a link to downgrade to a cheaper Basic plan instead of losing the customer entirely.
 
 ## 🛠️ Tech Stack
 - **Backend**: FastAPI (Python), SQLite/SQLAlchemy, Asyncio Semaphore for batching.

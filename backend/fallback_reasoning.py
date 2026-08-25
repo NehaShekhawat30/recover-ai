@@ -66,7 +66,11 @@ def fallback_decide(diagnosis: str, customer_history: str, plan: str, mrr: float
             action = "escalate"
             rationale = "Immediate escalation due to suspected fraud/risk block."
         elif diagnosis == "insufficient_funds":
-            if "Basic" in plan:
+            if "Pro" in plan:
+                action = "offer_plan_change"
+                message_copy = "We noticed your payment failed. If you'd like a more affordable option, consider switching to our Basic plan: https://rzp.io/downgrade"
+                rationale = "Pro plan with insufficient funds, proactively offering a downgrade alternative."
+            elif "Basic" in plan:
                 action = "smart_retry"
                 retry_time = "Tomorrow 10:00 AM"
                 rationale = "Low value plan with insufficient funds, attempting smart retry."

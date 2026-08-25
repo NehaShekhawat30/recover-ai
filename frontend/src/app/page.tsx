@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Activity, ShieldAlert, Sparkles, PhoneCall, Mail, Play, TrendingUp, RefreshCw, X, MessageSquare, Search } from "lucide-react";
+import { Activity, ShieldAlert, Sparkles, PhoneCall, Mail, Play, TrendingUp, RefreshCw, X, MessageSquare, Search, BarChart2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
 
 const API_BASE = "http://127.0.0.1:8000";
 
@@ -21,6 +22,7 @@ export default function Dashboard() {
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [simulatingReply, setSimulatingReply] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [searchSubId, setSearchSubId] = useState("");
 
   const fetchData = async () => {
     try {
@@ -132,11 +134,20 @@ export default function Dashboard() {
                 RecoverAI
               </h1>
             </div>
-            <p className="text-slate-400 text-sm">Autonomous Failed-Subscription Recovery Agent</p>
+            <p className="text-slate-400 text-sm">Autonomous Accounts Receivable for SaaS</p>
           </div>
           
-          <button
-            onClick={runBatch}
+          <div className="flex gap-4">
+            <Link 
+              href="/dashboard"
+              className="group relative overflow-hidden flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all bg-slate-800 hover:bg-slate-700 text-white border border-white/10"
+            >
+              <BarChart2 className="w-5 h-5 text-indigo-400" />
+              View Analytics
+            </Link>
+            
+            <button
+              onClick={runBatch}
             disabled={running}
             className={`group relative overflow-hidden flex items-center gap-2 px-6 py-3 rounded-xl font-medium transition-all ${
               running ? "bg-slate-800 text-slate-400 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-[0_0_40px_-10px_rgba(79,70,229,0.5)]"
@@ -148,6 +159,7 @@ export default function Dashboard() {
               <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out rounded-xl"></div>
             )}
           </button>
+          </div>
         </header>
 
         {/* Metrics Grid */}
@@ -280,6 +292,31 @@ export default function Dashboard() {
               </ul>
             </div>
 
+            {/* Search Subscription */}
+            <div className="bg-slate-900/50 border border-white/10 rounded-2xl p-6 relative overflow-hidden">
+              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 relative z-10">
+                <Search className="w-5 h-5 text-blue-400" />
+                Find Customer Subscription
+              </h2>
+              <form onSubmit={(e) => {
+                  e.preventDefault();
+                  if (searchSubId) openAudit(searchSubId);
+              }} className="relative z-10">
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={searchSubId}
+                    onChange={(e) => setSearchSubId(e.target.value)}
+                    placeholder="Enter Subscription ID..."
+                    className="w-full bg-slate-950 border border-white/10 rounded-xl py-3 pl-4 pr-12 focus:outline-none focus:border-indigo-500 transition-colors text-sm"
+                  />
+                  <button type="submit" disabled={!searchSubId} className="absolute right-2 top-2 p-1.5 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-colors">
+                    <Search className="w-4 h-4" />
+                  </button>
+                </div>
+              </form>
+            </div>
+
             {/* NL Query */}
             <div className="bg-slate-900/50 border border-white/10 rounded-2xl p-6 relative overflow-hidden">
               <div className="absolute top-0 right-0 p-4 opacity-10">
@@ -395,14 +432,14 @@ export default function Dashboard() {
                         <p className="text-slate-300 text-sm mb-4 leading-relaxed">{log.rationale}</p>
                         
                         {/* Context & Guardrails Accordion simulation */}
-                        <div className="grid grid-cols-2 gap-4 text-xs font-mono">
+                        <div className="grid grid-cols-2 gap-4 text-xs">
                           <div className="bg-black/30 rounded p-3 overflow-hidden">
-                            <span className="text-slate-500 mb-2 block">Agent Inputs:</span>
-                            <pre className="text-slate-300 whitespace-pre-wrap">{JSON.stringify(JSON.parse(log.inputs), null, 2)}</pre>
+                            <span className="text-slate-500 mb-2 block font-mono">Agent Inputs:</span>
+                            {formatInputs(log.inputs)}
                           </div>
                           <div className="bg-black/30 rounded p-3 overflow-hidden">
-                            <span className="text-slate-500 mb-2 block">Guardrail Checks:</span>
-                            <pre className="text-slate-300 whitespace-pre-wrap">{JSON.stringify(JSON.parse(log.guardrails), null, 2)}</pre>
+                            <span className="text-slate-500 mb-2 block font-mono">Guardrail Checks:</span>
+                            {formatGuardrails(log.guardrails)}
                           </div>
                         </div>
                       </div>
@@ -416,6 +453,54 @@ export default function Dashboard() {
       </AnimatePresence>
     </div>
   );
+}
+
+function formatInputs(inputsJson: string) {
+  try {
+    const data = JSON.parse(inputsJson);
+    if (data.reply) {
+      return (
+        <div className="space-y-1.5 mt-1">
+          <p><span className="text-slate-400">Customer Reply:</span> "{data.reply}"</p>
+          <p><span className="text-slate-400">Detected Sentiment:</span> <span className="capitalize">{data.analysis.sentiment}</span></p>
+          <p><span className="text-slate-400">Escalation Required:</span> {data.analysis.requires_escalation ? 'Yes' : 'No'}</p>
+          {data.analysis.promise_to_pay_date && <p><span className="text-slate-400">Promise to Pay Date:</span> {new Date(data.analysis.promise_to_pay_date).toLocaleDateString()}</p>}
+        </div>
+      );
+    } else if (data.diagnosis) {
+      return (
+        <div className="space-y-1.5 mt-1">
+          <p><span className="text-slate-400">Root Cause:</span> <span className="capitalize">{data.diagnosis.root_cause?.replace(/_/g, ' ')}</span> (Confidence: {(data.diagnosis.confidence * 100).toFixed(0)}%)</p>
+          <p><span className="text-slate-400">Prob. of Recovery:</span> {data.diagnosis.por_score}%</p>
+          <p><span className="text-slate-400">History:</span> {data.history}</p>
+          {data.decision?.discount_offered && <p><span className="text-emerald-400 font-medium">★ Discount Offered to retain customer</span></p>}
+        </div>
+      );
+    }
+    return <pre className="text-slate-300 whitespace-pre-wrap">{JSON.stringify(data, null, 2)}</pre>;
+  } catch (e) {
+    return <span>{inputsJson}</span>;
+  }
+}
+
+function formatGuardrails(guardrailsJson: string) {
+  try {
+    const data = JSON.parse(guardrailsJson);
+    const keys = Object.keys(data);
+    if (keys.length === 0) return <p className="text-slate-500 italic mt-1">No specific guardrails triggered.</p>;
+    return (
+      <ul className="space-y-1.5 mt-1">
+        {keys.map(k => (
+          <li key={k} className="flex gap-2">
+            {data[k] ? <span className="text-emerald-400">✓</span> : <span className="text-rose-400">✗</span>}
+            <span className="text-slate-300 capitalize">{k.replace(/_/g, ' ')}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  } catch (e) {
+    return <span>{guardrailsJson}</span>;
+  }
 }
 
 function MetricCard({ title, value, icon, highlight = false }: { title: string, value: string | number, icon: React.ReactNode, highlight?: boolean }) {

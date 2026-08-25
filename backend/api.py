@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from models import engine, Subscription, AuditLog, RecoveryAction
+from models import engine, Subscription, AuditLog, RecoveryAction, Customer
 from agent import run_batch_recovery
 
 # Attempt to load the client just for the NL query box
@@ -44,7 +44,8 @@ def get_config():
     else:
         provider = "fallback_heuristic"
         
-    return {"provider": provider}
+    from agent import GEMINI_KEY as agent_gemini_key
+    return {"provider": provider, "gemini_key": gemini_key, "agent_gemini_key": agent_gemini_key}
 
 @app.get("/metrics")
 def get_metrics():
@@ -59,6 +60,64 @@ def get_metrics():
             "revenue_recovered": recovered_revenue,
             "recovery_rate": (recovered_revenue / at_risk) if at_risk > 0 else 0,
             "actions_taken": total_actions
+        }
+
+@app.get("/api/v1/cases/dashboard_stats/")
+def get_dashboard_stats():
+    with Session(engine) as session:
+        subs = session.query(Subscription).join(Customer).all()
+        total_b2b = sum(1 for s in subs if s.customer.customer_type == "B2B")
+        total_b2c = sum(1 for s in subs if s.customer.customer_type == "B2C")
+        
+        status_open = session.query(Subscription).filter(Subscription.status == "past_due").count()
+        status_recovered = session.query(Subscription).filter(Subscription.status == "active").count()
+        
+        escalated_actions = session.query(RecoveryAction).filter(RecoveryAction.action_type.in_(["escalate", "escalate_to_am"])).all()
+        status_escalated = len(set(a.subscription_id for a in escalated_actions))
+        
+        status_forwarded_to_p2p = session.query(Subscription).filter(Subscription.status == "promised").count()
+        
+        stopped_subs = session.query(Subscription).filter(Subscription.status == "canceled").count()
+        stop_actions = session.query(RecoveryAction).filter(RecoveryAction.action_type == "stop").all()
+        status_stopped = stopped_subs + len(set(a.subscription_id for a in stop_actions))
+
+        from collections import defaultdict
+        import calendar
+        from models import PaymentAttempt
+        
+        failed_attempts = session.query(PaymentAttempt).filter_by(result="failed").all()
+        recoveries = session.query(RecoveryAction).filter_by(outcome="recovered").all()
+        
+        trends_at_risk = defaultdict(set)
+        for attempt in failed_attempts:
+            if attempt.subscription:
+                month_key = attempt.timestamp.strftime("%Y-%m")
+                trends_at_risk[month_key].add((attempt.subscription_id, attempt.subscription.mrr_value))
+                
+        trends_recovered = defaultdict(set)
+        for rec in recoveries:
+            if rec.subscription:
+                month_key = rec.timestamp.strftime("%Y-%m")
+                trends_recovered[month_key].add((rec.subscription_id, rec.subscription.mrr_value))
+
+        all_months = sorted(set(trends_at_risk.keys()).union(set(trends_recovered.keys())))
+        trends_list = []
+        for mk in all_months[-6:]:
+            y, m = mk.split("-")
+            name = f"{calendar.month_abbr[int(m)]} {y}"
+            at_risk = sum(val for _, val in trends_at_risk[mk])
+            recovered = sum(val for _, val in trends_recovered[mk])
+            trends_list.append({"name": name, "atRisk": at_risk, "recovered": recovered})
+
+        return {
+            "total_b2b": total_b2b,
+            "total_b2c": total_b2c,
+            "status_open": status_open,
+            "status_recovered": status_recovered,
+            "status_escalated": status_escalated,
+            "status_forwarded_to_p2p": status_forwarded_to_p2p,
+            "status_stopped": status_stopped,
+            "trends": trends_list
         }
 
 @app.get("/feed")
@@ -103,6 +162,54 @@ async def simulate_reply(request: SimulateReplyRequest):
     result = await analyze_sentiment(request.reply_text, request.subscription_id)
     return {"status": "success", "analysis": result}
 
+from fastapi import Request, HTTPException
+import hmac
+import hashlib
+
+@app.post("/webhook/razorpay")
+async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
+    """
+    ==========================================
+    LAYER 1: THE TRIGGER LAYER (Ingestion)
+    ==========================================
+    Listens for real-time Razorpay events (e.g., subscription.charged.failed)
+    and instantly wakes up the AI Agent.
+    """
+    secret = os.getenv("RAZORPAY_WEBHOOK_SECRET")
+    payload = await request.body()
+    
+    if secret:
+        signature = request.headers.get("X-Razorpay-Signature")
+        if not signature:
+            raise HTTPException(status_code=400, detail="Missing signature")
+            
+        expected_sig = hmac.new(
+            secret.encode(),
+            payload,
+            hashlib.sha256
+        ).hexdigest()
+        
+        if not hmac.compare_digest(expected_sig, signature):
+            raise HTTPException(status_code=400, detail="Invalid signature")
+
+    data = await request.json()
+    event = data.get("event")
+    
+    # We trigger our AI Recovery Agent immediately when a charge fails
+    if event in ["subscription.charged.failed", "payment.failed"]:
+        # Extract the relevant subscription ID (depending on event type)
+        if event == "subscription.charged.failed":
+            rzp_sub_id = data.get("payload", {}).get("subscription", {}).get("entity", {}).get("id")
+        else:
+            rzp_sub_id = data.get("payload", {}).get("payment", {}).get("entity", {}).get("subscription_id")
+            
+        if rzp_sub_id:
+            from agent import process_subscription
+            # Run the agent in the background so we can quickly ack the webhook
+            background_tasks.add_task(process_subscription, rzp_sub_id)
+            
+    return {"status": "ok"}
+
 @app.post("/query")
 async def natural_language_query(request: QueryRequest):
     with Session(engine) as session:
@@ -141,8 +248,11 @@ async def natural_language_query(request: QueryRequest):
             model = genai.GenerativeModel('gemini-3.6-flash')
             response = await asyncio.to_thread(model.generate_content, prompt)
             return {"answer": response.text}
+        
+        print(f"DEBUG: anthropic_client={bool(anthropic_client)}, GEMINI_KEY={bool(GEMINI_KEY)}", flush=True)
     except Exception as e:
         print(f"NL query failed: {e}")
+        # Allow it to fall through to mock fallback responses
         
     # Fallback mock responses for when there's no API key
     query_lower = request.query.lower()
