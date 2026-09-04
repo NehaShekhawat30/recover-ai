@@ -146,69 +146,114 @@ audit_json = '''{
 add_text(slide2, audit_json, Inches(8.2), Inches(5.3), Inches(4.1), Inches(1.5), 11, TEXT_GRAY, font_name="Consolas")
 
 
-# --- SLIDE 3: LIVE DEMO TRANSITION ---
+# --- SLIDE 3: OMNICHANNEL WATERFALL & DOWNGRADE RETENTION ---
 slide3 = prs.slides.add_slide(blank_slide_layout)
 set_slide_background(slide3)
 
-add_text(slide3, "Let's put it under pressure.", Inches(1), Inches(2.5), Inches(11.33), Inches(1), 48, TEXT_WHITE, True, PP_ALIGN.CENTER)
-add_text(slide3, "A revenue-risk event comes in.\nLet's see what the agent does with it.", Inches(1), Inches(3.5), Inches(11.33), Inches(1), 20, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_text(slide3, "Omnichannel Waterfall & Churn Defense", Inches(1), Inches(0.5), Inches(11), Inches(0.8), 38, TEXT_WHITE, True)
+add_text(slide3, "Cost-bounded interventions with cultural localization and proactive plan downgrades.", Inches(1), Inches(1.2), Inches(11), Inches(0.5), 18, TEXT_GRAY)
 
-# Cinematic technical visualization
-add_text(slide3, "REVENUE AT RISK  →  RECOVERY AGENT  →  DECISION  →  COMPLIANCE  →  ACTION  →  RECOVER / STOP", Inches(0.5), Inches(5), Inches(12.33), Inches(0.5), 14, ACCENT_BLUE, True, PP_ALIGN.CENTER)
+# Left Column: Escalation Waterfall
+add_shape(slide3, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1), Inches(1.8), Inches(5.6), Inches(5.0), RGBColor(18, 22, 38), ACCENT_BLUE)
+add_text(slide3, "COST-BOUNDED ESCALATION WATERFALL", Inches(1.2), Inches(2.0), Inches(5.2), Inches(0.4), 14, ACCENT_BLUE, True)
 
-add_text(slide3, "Detect → Diagnose → Decide → Comply → Act → Audit", Inches(1), Inches(6.5), Inches(11.33), Inches(0.5), 14, TEXT_GRAY, False, PP_ALIGN.CENTER)
+waterfall_tiers = [
+    ("Tier 1: Silent Smart Retry ($0.05)", "Retries at predicted optimal bank windows. Zero customer friction.", RGBColor(25, 30, 50)),
+    ("Tier 2: WhatsApp & SMS Nudges ($0.15)", "Direct Razorpay UPI/card payment links dispatched via Twilio.", RGBColor(25, 30, 50)),
+    ("Tier 3: Localized Hinglish Voice Script ($1.50)", "Contextual Hinglish phone script for Indian B2C before human handoff.", RGBColor(35, 30, 45)),
+    ("Tier 4: Enterprise AM Escalation ($5.00)", "Dedicated Account Manager handoff for high-value B2B accounts.", RGBColor(25, 30, 50)),
+]
+
+for idx, (title, desc, fill_c) in enumerate(waterfall_tiers):
+    top_pos = Inches(2.5 + idx * 1.0)
+    border_c = WARN_ORANGE if idx == 2 else None
+    add_shape(slide3, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1.2), top_pos, Inches(5.2), Inches(0.85), fill_c, border_c)
+    add_text(slide3, title, Inches(1.35), top_pos + Inches(0.08), Inches(4.9), Inches(0.35), 12, TEXT_WHITE, True)
+    add_text(slide3, desc, Inches(1.35), top_pos + Inches(0.4), Inches(4.9), Inches(0.4), 10, TEXT_GRAY, False)
+
+# Right Column: Downgrade Mechanism
+add_shape(slide3, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(6.9), Inches(1.8), Inches(5.5), Inches(5.0), RGBColor(18, 22, 38), SUCCESS_GREEN)
+add_text(slide3, "CHURN DEFENSE: PLAN DOWNGRADE OPTIONS", Inches(7.1), Inches(2.0), Inches(5.1), Inches(0.4), 14, SUCCESS_GREEN, True)
+
+# Proactive Downgrade Card
+add_shape(slide3, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(7.1), Inches(2.5), Inches(5.1), Inches(1.8), RGBColor(22, 32, 40), SUCCESS_GREEN)
+add_text(slide3, "01 — PROACTIVE DOWNGRADE OFFER (Phase B/C)", Inches(7.25), Inches(2.6), Inches(4.8), Inches(0.3), 12, SUCCESS_GREEN, True)
+add_text(slide3, "Trigger: B2C customer on Pro tier with Insufficient Funds.", Inches(7.25), Inches(2.95), Inches(4.8), Inches(0.3), 11, TEXT_WHITE, False)
+add_text(slide3, "Action: Instead of aggressive retries, the AI offers a cheaper tier:\n\"Switch to our Basic plan: https://rzp.io/downgrade\"", Inches(7.25), Inches(3.3), Inches(4.8), Inches(0.8), 10, TEXT_GRAY, False)
+
+# Reactive Downgrade Card
+add_shape(slide3, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(7.1), Inches(4.5), Inches(5.1), Inches(1.8), RGBColor(22, 32, 40), ACCENT_PURPLE)
+add_text(slide3, "02 — REACTIVE NEGOTIATION (Two-Way Sentiment)", Inches(7.25), Inches(4.6), Inches(4.8), Inches(0.3), 12, ACCENT_PURPLE, True)
+add_text(slide3, "Trigger: Customer replies \"Too expensive\" or \"Can't afford it\".", Inches(7.25), Inches(4.95), Inches(4.8), Inches(0.3), 11, TEXT_WHITE, False)
+add_text(slide3, "Action: Sentiment analyzer detects hardship and auto-replies:\n\"We understand. Switch to our Basic plan: https://rzp.io/downgrade\"", Inches(7.25), Inches(5.3), Inches(4.8), Inches(0.8), 10, TEXT_GRAY, False)
+
+# Bottom note
+add_text(slide3, "Prioritizing long-term Customer LTV retention over short-term aggressive collection.", Inches(6.9), Inches(6.4), Inches(5.5), Inches(0.35), 11, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
 
-# --- SLIDE 4: RECOVER SAFELY ---
+# --- SLIDE 4: LIVE DEMO TRANSITION ---
 slide4 = prs.slides.add_slide(blank_slide_layout)
 set_slide_background(slide4)
 
-add_text(slide4, "The agent must know when to stop.", Inches(0.5), Inches(0.5), Inches(11), Inches(0.8), 36, TEXT_WHITE, True)
+add_text(slide4, "Let's put it under pressure.", Inches(1), Inches(2.5), Inches(11.33), Inches(1), 48, TEXT_WHITE, True, PP_ALIGN.CENTER)
+add_text(slide4, "A revenue-risk event comes in.\nLet's see what the agent does with it.", Inches(1), Inches(3.5), Inches(11.33), Inches(1), 20, TEXT_GRAY, False, PP_ALIGN.CENTER)
+
+# Cinematic technical visualization
+add_text(slide4, "REVENUE AT RISK  →  RECOVERY AGENT  →  DECISION  →  COMPLIANCE  →  ACTION  →  RECOVER / STOP", Inches(0.5), Inches(5), Inches(12.33), Inches(0.5), 14, ACCENT_BLUE, True, PP_ALIGN.CENTER)
+
+add_text(slide4, "Detect → Diagnose → Decide → Comply → Act → Audit", Inches(1), Inches(6.5), Inches(11.33), Inches(0.5), 14, TEXT_GRAY, False, PP_ALIGN.CENTER)
+
+
+# --- SLIDE 5: RECOVER SAFELY ---
+slide5 = prs.slides.add_slide(blank_slide_layout)
+set_slide_background(slide5)
+
+add_text(slide5, "The agent must know when to stop.", Inches(0.5), Inches(0.5), Inches(11), Inches(0.8), 36, TEXT_WHITE, True)
 
 # Incident
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.5), Inches(1.5), Inches(3.5), Inches(3.5), RGBColor(25, 20, 20), FAIL_RED)
-add_text(slide4, "2:00 AM", Inches(0.7), Inches(1.7), Inches(3.1), Inches(0.5), 24, FAIL_RED, True)
-add_text(slide4, "Batch Simulation\n↓\nMemory Spike\n↓\nDuplicate Promises", Inches(0.7), Inches(2.3), Inches(3.1), Inches(1.2), 14, TEXT_GRAY)
-add_text(slide4, "INFINITE PROMISE LOOP", Inches(0.7), Inches(3.7), Inches(3.1), Inches(0.4), 16, FAIL_RED, True)
-add_text(slide4, "Promise → Broken → New Promise → Broken", Inches(0.7), Inches(4.2), Inches(3.1), Inches(0.6), 11, TEXT_GRAY)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.5), Inches(1.5), Inches(3.5), Inches(3.5), RGBColor(25, 20, 20), FAIL_RED)
+add_text(slide5, "2:00 AM", Inches(0.7), Inches(1.7), Inches(3.1), Inches(0.5), 24, FAIL_RED, True)
+add_text(slide5, "Batch Simulation\n↓\nMemory Spike\n↓\nDuplicate Promises", Inches(0.7), Inches(2.3), Inches(3.1), Inches(1.2), 14, TEXT_GRAY)
+add_text(slide5, "INFINITE PROMISE LOOP", Inches(0.7), Inches(3.7), Inches(3.1), Inches(0.4), 16, FAIL_RED, True)
+add_text(slide5, "Promise → Broken → New Promise → Broken", Inches(0.7), Inches(4.2), Inches(3.1), Inches(0.6), 11, TEXT_GRAY)
 
 # Root Cause
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(4.2), Inches(1.5), Inches(4), Inches(3.5), RGBColor(20, 25, 35))
-add_text(slide4, "WHY IT HAPPENED", Inches(4.4), Inches(1.7), Inches(3.6), Inches(0.4), 16, ACCENT_BLUE, True)
-add_text(slide4, "The state machine did not treat:\nbroken_promise\nas a terminal escalation state.\n\nTherefore the recovery workflow could continue creating new promises.", Inches(4.4), Inches(2.3), Inches(3.6), Inches(2.5), 14, TEXT_GRAY)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(4.2), Inches(1.5), Inches(4), Inches(3.5), RGBColor(20, 25, 35))
+add_text(slide5, "WHY IT HAPPENED", Inches(4.4), Inches(1.7), Inches(3.6), Inches(0.4), 16, ACCENT_BLUE, True)
+add_text(slide5, "The state machine did not treat:\nbroken_promise\nas a terminal escalation state.\n\nTherefore the recovery workflow could continue creating new promises.", Inches(4.4), Inches(2.3), Inches(3.6), Inches(2.5), 14, TEXT_GRAY)
 
 # Guardrail
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.4), Inches(1.5), Inches(4.5), Inches(3.5), RGBColor(20, 30, 25), SUCCESS_GREEN)
-add_text(slide4, "TWO-LAYER STOPPING RULE", Inches(8.6), Inches(1.7), Inches(4.1), Inches(0.4), 16, SUCCESS_GREEN, True)
-add_text(slide4, "01 — DATABASE GUARDRAIL", Inches(8.6), Inches(2.2), Inches(4.1), Inches(0.3), 12, TEXT_WHITE, True)
-add_text(slide4, "Unique constraint on active pending promises.\nOne customer → one active promise", Inches(8.6), Inches(2.5), Inches(4.1), Inches(0.6), 11, TEXT_GRAY)
-add_text(slide4, "02 — APPLICATION GUARDRAIL", Inches(8.6), Inches(3.2), Inches(4.1), Inches(0.3), 12, TEXT_WHITE, True)
-add_text(slide4, "broken_promise → ESCALATE\nNo second promise.", Inches(8.6), Inches(3.5), Inches(4.1), Inches(0.5), 11, TEXT_GRAY)
-add_text(slide4, "Promise → Broken → Escalate → STOP", Inches(8.6), Inches(4.3), Inches(4.1), Inches(0.4), 12, SUCCESS_GREEN, True)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.4), Inches(1.5), Inches(4.5), Inches(3.5), RGBColor(20, 30, 25), SUCCESS_GREEN)
+add_text(slide5, "TWO-LAYER STOPPING RULE", Inches(8.6), Inches(1.7), Inches(4.1), Inches(0.4), 16, SUCCESS_GREEN, True)
+add_text(slide5, "01 — DATABASE GUARDRAIL", Inches(8.6), Inches(2.2), Inches(4.1), Inches(0.3), 12, TEXT_WHITE, True)
+add_text(slide5, "Unique constraint on active pending promises.\nOne customer → one active promise", Inches(8.6), Inches(2.5), Inches(4.1), Inches(0.6), 11, TEXT_GRAY)
+add_text(slide5, "02 — APPLICATION GUARDRAIL", Inches(8.6), Inches(3.2), Inches(4.1), Inches(0.3), 12, TEXT_WHITE, True)
+add_text(slide5, "broken_promise → ESCALATE\nNo second promise.", Inches(8.6), Inches(3.5), Inches(4.1), Inches(0.5), 11, TEXT_GRAY)
+add_text(slide5, "Promise → Broken → Escalate → STOP", Inches(8.6), Inches(4.3), Inches(4.1), Inches(0.4), 12, SUCCESS_GREEN, True)
 
 # Metrics
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.5), Inches(5.2), Inches(2.5), Inches(0.8), RGBColor(15, 20, 30))
-add_text(slide4, "120", Inches(0.5), Inches(5.3), Inches(2.5), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
-add_text(slide4, "Subscriptions", Inches(0.5), Inches(5.7), Inches(2.5), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.5), Inches(5.2), Inches(2.5), Inches(0.8), RGBColor(15, 20, 30))
+add_text(slide5, "120", Inches(0.5), Inches(5.3), Inches(2.5), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
+add_text(slide5, "Subscriptions", Inches(0.5), Inches(5.7), Inches(2.5), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(3.2), Inches(5.2), Inches(2.5), Inches(0.8), RGBColor(15, 20, 30))
-add_text(slide4, "45", Inches(3.2), Inches(5.3), Inches(2.5), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
-add_text(slide4, "Checkout Cases", Inches(3.2), Inches(5.7), Inches(2.5), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(3.2), Inches(5.2), Inches(2.5), Inches(0.8), RGBColor(15, 20, 30))
+add_text(slide5, "45", Inches(3.2), Inches(5.3), Inches(2.5), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
+add_text(slide5, "Checkout Cases", Inches(3.2), Inches(5.7), Inches(2.5), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(5.9), Inches(5.2), Inches(2.5), Inches(0.8), RGBColor(15, 20, 30))
-add_text(slide4, "30", Inches(5.9), Inches(5.3), Inches(2.5), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
-add_text(slide4, "B2B Invoices", Inches(5.9), Inches(5.7), Inches(2.5), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(5.9), Inches(5.2), Inches(2.5), Inches(0.8), RGBColor(15, 20, 30))
+add_text(slide5, "30", Inches(5.9), Inches(5.3), Inches(2.5), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
+add_text(slide5, "B2B Invoices", Inches(5.9), Inches(5.7), Inches(2.5), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
-add_shape(slide4, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.6), Inches(5.2), Inches(4.3), Inches(0.8), RGBColor(15, 20, 30))
-add_text(slide4, "< 5 SEC", Inches(8.6), Inches(5.3), Inches(4.3), Inches(0.4), 24, SUCCESS_GREEN, True, PP_ALIGN.CENTER)
-add_text(slide4, "Synthetic batch processing", Inches(8.6), Inches(5.7), Inches(4.3), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_shape(slide5, MSO_SHAPE.ROUNDED_RECTANGLE, Inches(8.6), Inches(5.2), Inches(4.3), Inches(0.8), RGBColor(15, 20, 30))
+add_text(slide5, "< 5 SEC", Inches(8.6), Inches(5.3), Inches(4.3), Inches(0.4), 24, SUCCESS_GREEN, True, PP_ALIGN.CENTER)
+add_text(slide5, "Synthetic batch processing", Inches(8.6), Inches(5.7), Inches(4.3), Inches(0.3), 12, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
 # Final closing statement
-add_text(slide4, "Don't blindly retry payments. Recover them intelligently.", Inches(0.5), Inches(6.5), Inches(12.33), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
-add_text(slide4, "Detect → Diagnose → Decide → Comply → Act → Audit", Inches(0.5), Inches(6.9), Inches(12.33), Inches(0.3), 14, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_text(slide5, "Don't blindly retry payments. Recover them intelligently.", Inches(0.5), Inches(6.5), Inches(12.33), Inches(0.4), 24, TEXT_WHITE, True, PP_ALIGN.CENTER)
+add_text(slide5, "Detect → Diagnose → Decide → Comply → Act → Audit", Inches(0.5), Inches(6.9), Inches(12.33), Inches(0.3), 14, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
 # Deployment Strip
-add_text(slide4, "GitGuardian → Secret Rotated → Environment Variables → Render → PostgreSQL", Inches(0.5), Inches(7.2), Inches(12.33), Inches(0.2), 9, TEXT_GRAY, False, PP_ALIGN.CENTER)
+add_text(slide5, "GitGuardian → Secret Rotated → Environment Variables → Render → PostgreSQL", Inches(0.5), Inches(7.2), Inches(12.33), Inches(0.2), 9, TEXT_GRAY, False, PP_ALIGN.CENTER)
 
 
 prs.save("AI_Revenue_Recovery_Pitch.pptx")

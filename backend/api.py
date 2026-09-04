@@ -137,9 +137,16 @@ def get_feed():
                 "rationale": log.decision_rationale,
                 "decision_source": log.decision_source,
                 "timestamp": log.timestamp.isoformat(),
-                "inputs": log.inputs
+                "inputs": log.inputs,
+                "guardrails": log.guardrail_checks_passed
             })
         return feed
+
+@app.get("/guardrails/config")
+def get_guardrails_config():
+    # Returns the list of active guardrails as defined in guardrails.py
+    from guardrails import GUARDRAIL_DEFINITIONS
+    return GUARDRAIL_DEFINITIONS
 
 @app.get("/subscriptions/{sub_id}/audit")
 def get_audit_trail(sub_id: str):
