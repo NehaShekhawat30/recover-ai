@@ -95,5 +95,5 @@ class AuditLog(Base):
 engine = create_engine("sqlite:///./recoverai.db", echo=False)
 
 def init_db():
-    Base.metadata.drop_all(engine)
+    """Create missing tables without deleting existing application data."""
     Base.metadata.create_all(engine)
