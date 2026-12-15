@@ -1,71 +1,127 @@
-# RecoverAI: Autonomous Accounts Receivable for SaaS
+# RecoverAI — AI-Assisted Subscription Recovery
 
-Our project, RecoverAI, is an Autonomous, Agentic Accounts Receivable Engine specifically designed for SaaS and Subscription businesses.
+RecoverAI is a portfolio prototype for analysing failed SaaS subscription payments, recommending recovery actions, and recording an auditable decision trail. It combines a FastAPI/SQLAlchemy backend, deterministic recovery guardrails, optional LLM providers, and a Next.js dashboard.
 
-## Strategic Differentiation: Subscriptions vs. E-Commerce Carts
-Traditional recovery systems focus heavily on **E-Commerce Carts**, handling one-off, B2C transactions (e.g., a customer abandoning a ₹10,000 laptop checkout). RecoverAI shifts the focus entirely to **SaaS and Subscription Lifecycles**.
+> **Prototype notice:** Use synthetic data and test credentials only. This project is not production-ready for real customer payments or personal data. External payment-link creation and messaging require valid provider credentials and can incur charges.
 
-*   **The Core Metric:** E-commerce recovery saves a single transaction; RecoverAI protects **Customer Lifetime Value (LTV)** and stops **Monthly Recurring Revenue (MRR)** churn.
-*   **The Complexity:** Cart abandonment requires simple discount reminders; failed subscription recovery requires complex backend API synchronization, payment gateway failure diagnosis, and professional B2B/B2C contextual handling.
+## Architecture
 
-## Core Architecture Breakdown
-Here is the technical architecture that makes RecoverAI tick, broken down into five core layers:
+1. **Ingestion:** FastAPI exposes a Razorpay webhook endpoint. It verifies the Razorpay signature with RAZORPAY_WEBHOOK_SECRET before processing supported failure events.
+2. **Diagnosis and decision support:** Anthropic or Gemini can be used when configured; otherwise local rule-based reasoning is used.
+3. **Guardrails:** Deterministic checks cover opt-outs, high-value accounts, risk flags, attempt limits, grace periods, channel cooldowns, B2B weekend restrictions, and contact hours.
+4. **Actions and audit:** Decisions, inputs, guardrail results, and outcomes are recorded in SQLite. Razorpay payment links and Twilio SMS/WhatsApp dispatch are optional integrations.
+5. **Reply simulation:** The dashboard can submit a simulated customer reply for promise-to-pay / hardship analysis.
 
-### 1. The Trigger Layer (Ingestion)
-Instead of waiting for a manual report, the system is designed to react instantly.
-*   **Razorpay Webhooks (`api.py`):** The FastAPI backend listens for real-time events like `subscription.charged.failed`. As soon as a payment drops, the webhook catches it and immediately wakes up the AI Agent in the background.
+## Tech stack
 
-### 2. The AI Engine (`agent.py` - The 'Brain')
-When a failed subscription is handed to the AI, it runs a 3-step cognitive loop:
-*   **Phase A: Diagnosis:** It uses an LLM (Claude/Gemini) to parse the raw, messy banking error codes (e.g., `insufficient_funds`, `risk_flag`) and assigns a confidence score.
-*   **Phase B: Omnichannel Decision:** The AI looks at the customer's context (B2B vs B2C, Pro plan tier, total MRR, and failure history) to calculate the cheapest, most effective recovery action.
-    *   *B2C Example:* Send a polite WhatsApp nudge.
-    *   *B2B Example:* Draft a professional email to their Accounts Payable department.
-*   **Phase C: Content Generation:** The AI dynamically generates the exact message copy tailored to that specific user (even offering a discount if they have high lifetime value).
+- **Backend:** Python, FastAPI, SQLAlchemy, SQLite, Pydantic
+- **AI:** Anthropic API / Google Gemini API with rule-based fallback
+- **Integrations:** Razorpay, Twilio
+- **Frontend:** Next.js, React, TypeScript, Tailwind CSS, Recharts, Framer Motion
 
-### 3. The Deterministic Guardrails (`guardrails.py` - The 'Safety Net')
-You can never trust an LLM 100% with financial operations. Before taking action, decisions pass through a deterministic guardrail layer.
-*   **Format Enforcement:** If the AI hallucinates and tries to send a WhatsApp message to a B2B Enterprise client, the Guardrail blocks it and overrides the action to an Email.
-*   **Financial Controls:** If the AI tries to offer an extreme 90% discount, the Guardrail caps it to protect margins.
+## Repository layout
 
-### 4. The Action & Dispatch Layer
-Once the decision is validated, the system interacts with the real world:
-*   **Razorpay API:** It generates a real, live Razorpay Payment Link for the exact MRR owed.
-*   **Twilio API:** It physically dispatches the AI-generated message (with the live payment link) to the customer via SMS or WhatsApp.
+```text
+backend/
+  api.py                 FastAPI routes and webhook verification
+  agent.py               Diagnosis, action selection, audit and integrations
+  fallback_reasoning.py  Rule-based fallback logic
+  guardrails.py          Deterministic policy checks
+  models.py              SQLAlchemy models and SQLite engine
+  seed.py                Synthetic demo-data generator
+  requirements.txt
+  .env.example
+frontend/
+  src/                   Next.js application
+  package.json
+  package-lock.json
+```
 
-### 5. The Two-Way Sentiment Analyzer (Negotiation)
-Unlike simple reminder systems, our AI reads replies and handles human interaction natively:
-*   **Promise to Pay:** If a customer replies stating, *"I get paid on Friday"*, the AI extracts the date, logs a "Promise to Pay", and pauses all nudges until Friday.
-*   **Plan Downgrade Options:** If they reply, *"It's too expensive"*, the AI detects financial hardship and automatically replies with a link to downgrade to a cheaper Basic plan instead of losing the customer entirely.
+## Run locally
 
-## 🛠️ Tech Stack
-- **Backend**: FastAPI (Python), SQLite/SQLAlchemy, Asyncio Semaphore for batching.
-- **Frontend**: Next.js (React), TailwindCSS, Framer Motion, Lucide Icons.
-- **AI**: Anthropic Claude & Google Gemini (Fallback Supported).
+### 1. Backend
 
-## 🚀 Getting Started
+Python 3.10+ is recommended.
 
-### 1. Start the Backend (FastAPI)
 ```bash
 cd backend
 python -m venv .venv
-# Activate venv: .\.venv\Scripts\Activate.ps1 OR source .venv/bin/activate
+
+# Windows PowerShell
+.venv\\Scripts\\Activate.ps1
+
+# macOS / Linux
+# source .venv/bin/activate
+
 pip install -r requirements.txt
-python seed.py  # Generates 100+ realistic synthetic B2B/B2C users
+cp .env.example .env
+python seed.py
 uvicorn api:app --reload
 ```
 
-### 2. Start the Frontend (Next.js)
+The API is available at http://localhost:8000; interactive API documentation is at http://localhost:8000/docs.
+
+**Demo data:** python seed.py appends 80–150 synthetic customers/subscriptions per run. It creates missing tables but does not clear existing records. The database file is backend/recoverai.db when started from the backend directory.
+
+### 2. Frontend
+
+In a second terminal:
+
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open your browser to `http://localhost:3000` to access the RecoverAI Dashboard!
+Open http://localhost:3000.
 
-## 🧪 Testing the Agent
-1. Click **"Run Batch Recovery"** to watch the AI orchestrate recovery across 100+ failed subscriptions simultaneously.
-2. Hover over any live feed item and click **"Simulate Reply"**.
-3. Type *"I'll pay next Friday"* to trigger the **Promise to Pay** tracker.
-4. Type *"I lost my job, cancel this"* to trigger the **Hardship Stopping Rule**.
+## Environment variables
+
+Copy backend/.env.example to backend/.env. The app can run without external API credentials using rule-based fallback logic.
+
+| Variable | Purpose |
+|---|---|
+| ANTHROPIC_API_KEY | Optional Anthropic model access |
+| GEMINI_API_KEY | Optional Gemini model access |
+| RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET | Optional payment-link creation |
+| RAZORPAY_WEBHOOK_SECRET | Required to enable verified Razorpay webhook requests |
+| TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN | Optional Twilio messaging |
+| TWILIO_FROM_NUMBER | Configured Twilio sender |
+| TEST_PHONE_NUMBER | Recipient used by the current demo dispatch implementation |
+
+Never commit real credentials. The /config endpoint returns only the selected provider name and never returns API keys.
+
+## Main API routes
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /config | Reports active AI provider (without secrets) |
+| GET | /metrics | Recovery metrics |
+| GET | /feed | Recent audit feed |
+| GET | /guardrails/config | Guardrail descriptions |
+| GET | /subscriptions/{sub_id}/audit | Subscription audit trail |
+| POST | /run-batch | Processes up to 30 eligible demo subscriptions |
+| POST | /simulate-reply | Analyses a simulated customer reply |
+| POST | /webhook/razorpay | Verifies and accepts supported Razorpay failure events |
+| POST | /query | Natural-language query over a database snapshot |
+
+## What is simulated vs. integrated
+
+- The seed script generates synthetic customer, subscription, and payment-attempt records.
+- Fallback reasoning and simulated-reply analysis work without provider credentials.
+- Razorpay payment-link creation is attempted only when API credentials are configured.
+- The current Twilio dispatch path sends SMS/WhatsApp to the configured test recipient; it does not select a real recipient from customer records.
+- Email, voice-call, and smart-retry decisions are represented in the decision/audit model; this repository does not implement corresponding live dispatch or payment retry integrations.
+- The webhook endpoint rejects requests with HTTP 503 until a webhook secret is configured.
+
+## Security and production limitations
+
+This is a learning/demo project, not a production payment-recovery service. Before production use, add authentication and authorization, rate limiting, strict CORS origins, durable background jobs, idempotent webhook/event handling, verified customer-to-gateway subscription mapping, consent-aware recipient selection, secure secret management, structured monitoring, and comprehensive automated tests. Review all AI-generated actions before enabling financial or customer-facing side effects.
+
+## CI
+
+GitHub Actions checks Python syntax and builds the Next.js frontend on pushes and pull requests.
+
+## License
+
+No license is currently specified. Contact the repository owner before reusing this project.
