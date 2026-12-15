@@ -36,16 +36,16 @@ class QueryRequest(BaseModel):
 def get_config():
     anthropic_key = os.getenv("ANTHROPIC_API_KEY")
     gemini_key = os.getenv("GEMINI_API_KEY")
-    
+
     if anthropic_key and anthropic_key != "your_anthropic_api_key_here":
         provider = "claude"
-    elif gemini_key:
+    elif gemini_key and gemini_key != "your_gemini_api_key_here":
         provider = "gemini"
     else:
         provider = "fallback_heuristic"
-        
-    from agent import GEMINI_KEY as agent_gemini_key
-    return {"provider": provider, "gemini_key": gemini_key, "agent_gemini_key": agent_gemini_key}
+
+    # Never expose provider credentials to the browser.
+    return {"provider": provider}
 
 @app.get("/metrics")
 def get_metrics():
@@ -185,6 +185,12 @@ async def razorpay_webhook(request: Request, background_tasks: BackgroundTasks):
     secret = os.getenv("RAZORPAY_WEBHOOK_SECRET")
     payload = await request.body()
     
+    if not secret:
+        raise HTTPException(
+            status_code=503,
+            detail="Webhook verification is not configured"
+        )
+
     if secret:
         signature = request.headers.get("X-Razorpay-Signature")
         if not signature:
