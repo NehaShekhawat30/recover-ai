@@ -113,7 +113,7 @@ export default function AnalyticsDashboard() {
                       contentStyle={{ backgroundColor: '#18181b', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '6px', color: '#f4f4f5', boxShadow: 'none' }}
                       itemStyle={{ color: '#f4f4f5', fontSize: '13px' }}
                       labelStyle={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}
-                      formatter={(value: number) => [`$${value.toFixed(2)}`, undefined]}
+                      formatter={(value) => `${Number(value ?? 0).toFixed(2)}`}
                       cursor={{ fill: 'rgba(255,255,255,0.05)' }}
                     />
                     <Legend 
