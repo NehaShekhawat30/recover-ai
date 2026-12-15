@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import uuid
 
 from sqlalchemy.orm import Session
-from models import engine, init_db, Customer, Subscription, PaymentAttempt
+from models import engine, Base, Customer, Subscription, PaymentAttempt
 
 # Distribution of failure reasons based on requirements
 # insufficient funds ~40%, expired/blocked card ~25%, bank server decline ~20%, risk flag ~10%, other ~5%
@@ -25,13 +25,9 @@ def get_weighted_failure():
     return random.choices(FAILURE_REASONS, weights=FAILURE_WEIGHTS, k=1)[0]
 
 def seed_data():
-    init_db()
+    # Create missing tables without dropping or deleting existing data.
+    Base.metadata.create_all(engine)
     with Session(engine) as session:
-        # Clear existing
-        session.query(PaymentAttempt).delete()
-        session.query(Subscription).delete()
-        session.query(Customer).delete()
-        
         num_records = random.randint(80, 150)
         
         for i in range(num_records):
